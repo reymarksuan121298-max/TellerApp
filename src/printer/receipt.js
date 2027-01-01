@@ -1,26 +1,28 @@
 // language: JavaScript, file: src/printer/receipt.js, target: React Native (Android / iOS)
-// Layout model for the printed betting receipt (58mm thermal, 32 columns):
+// Layout model for the printed betting receipt (58mm thermal, 32 columns),
+// matching the Glowing Fortune / STL LDN ticket sample:
 //
-//   [ GLOWING | PCSO | STL logos raster ]
+//   [ PCSO | GLOWING FORTUNE | STL logos raster ]
 //          GLOWING FORTUNE
 //     PCSO-STL AUTHORIZED AGENT CORP.
 //      PROVINCE OF LANAO DEL NORTE
 //                ILIGAN
-//   AGENT : ILI - Daphie B. Noval
-//   DATE/TIME : Dec-24-26 14:52
-//   DRAW : 5PM
-//   CODE :  1̶2̶2̶4̶2̶6̶-̶O̶U̶I̶G̶N̶C̶O̶4̶
+//   AGENT : ILI - Mary Hope C.
+//   Cosenillo
+//   DATE/TIME : Dec-29-26 16:53
+//   DRAW : 9PM
+//   CODE :  122926-AUTIBBQ   (struck through)
 //   ________________________________
-//   Number     Amount        Win
-//   TS3-817        10         5000
-//   RS3-168         6          500
+//   Number     Amount    Win
+//   TS3-282      10       5000
+//   TS3-252      10       5000
 //   --------------------------------
-//            Total: 34.00
+//            Total: 20.00
 //    Winning tickets should be claimed within
 //   1 year after bet date, otherwise winning
 //            prize shall be forfeited.
 //            No TICKET, NO PAYOUT
-//           Thank you and Play again!
+//          Thank you and Play again!
 //               [ QR code ]
 //                v1.0.22
 import { APP_VERSION } from '../config';
@@ -32,6 +34,11 @@ export const RECEIPT_HEADER_LINES = [
   'PCSO-STL AUTHORIZED AGENT CORP.',
   'PROVINCE OF LANAO DEL NORTE',
 ];
+
+// Large centered branch name from the pre-printed header block. Fixed on every
+// ticket in the LDN outlet (the teller `outlet` code such as "ILI 412" is not
+// what appears on the receipt).
+export const RECEIPT_OUTLET_NAME = 'ILIGAN';
 
 export const RECEIPT_FOOTER_LINES = [
   'Winning tickets should be claimed within',
@@ -47,13 +54,13 @@ export function trimAmount(value) {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 
-// Left-aligned 3-column row with 2-space indent for a 32-column printer:
-//   Number   Amount  Win
-//   RS3-257  30      2500
+// Left-aligned 3-column row for a 32-column printer:
+//   Number     Amount    Win
+//   TS3-282      10       5000
 export function receiptRowColumns(number, amount, win, width = 32) {
   const indent = '  ';
-  const col1 = 9;
-  const col2 = 8;
+  const col1 = 10;
+  const col2 = 10;
   const col3 = Math.max(4, width - indent.length - col1 - col2);
   return (
     indent +
@@ -61,6 +68,41 @@ export function receiptRowColumns(number, amount, win, width = 32) {
     String(amount).slice(0, col2).padEnd(col2, ' ') +
     String(win).slice(0, col3).padEnd(col3, ' ')
   );
+}
+
+// Word-wrap a line to `width` columns without breaking words. Used for the
+// AGENT field so long teller names wrap like the sample ticket
+// ("AGENT : ILI - Mary Hope C." / "Cosenillo").
+export function wrapReceiptLine(text, width = 32) {
+  const words = String(text ?? '').split(/\s+/).filter(Boolean);
+  if (!words.length) {
+    return [''];
+  }
+  const lines = [];
+  let current = '';
+  for (const word of words) {
+    let rest = word;
+    while (rest.length > width) {
+      if (current) {
+        lines.push(current);
+        current = '';
+      }
+      lines.push(rest.slice(0, width));
+      rest = rest.slice(width);
+    }
+    if (!current) {
+      current = rest;
+    } else if (current.length + 1 + rest.length <= width) {
+      current += ` ${rest}`;
+    } else {
+      lines.push(current);
+      current = rest;
+    }
+  }
+  if (current) {
+    lines.push(current);
+  }
+  return lines;
 }
 
 // One table line: `TS3-817   10   5000`. Win uses the explicit item.winAmount
@@ -95,7 +137,7 @@ export function receiptItemView(item, draw) {
 }
 
 export function buildReceiptModel({ account, draw, items, subtotal, reference, printedAt, width = 32 }) {
-  const outlet = account?.outlet || account?.location || account?.address || account?.username || 'OUTLET';
+  const outlet = RECEIPT_OUTLET_NAME;
   const agent = account?.fullName || account?.fullname || account?.username || 'Teller';
   const drawTime = draw?.drawTime ?? items?.[0]?.drawTime;
   const drawText =
@@ -112,9 +154,11 @@ export function buildReceiptModel({ account, draw, items, subtotal, reference, p
     headerLines: RECEIPT_HEADER_LINES,
     outlet,
     agent,
+    agentLines: wrapReceiptLine(`AGENT : ${agent}`, width),
     dateTime: formatReceiptDateTime(printedAt),
     drawText,
     code,
+    qrContent: code,
     divider: '-'.repeat(width),
     columns: {
       header: receiptRowColumns('Number', 'Amount', 'Win', width),

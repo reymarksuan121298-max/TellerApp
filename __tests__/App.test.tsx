@@ -13,7 +13,7 @@ import {
   todayManila,
 } from '../src/api/format';
 import {base64ToBytes, buildReceipt, buildTestReceipt, bytesToBase64, EscPos} from '../src/printer/escpos';
-import {buildReceiptModel, receiptRowColumns, RECEIPT_FOOTER_LINES} from '../src/printer/receipt';
+import {buildReceiptModel, receiptRowColumns, RECEIPT_FOOTER_LINES, wrapReceiptLine} from '../src/printer/receipt';
 import {RECEIPT_HEADER} from '../src/printer/receipt_header';
 import {APP_VERSION} from '../src/config';
 import {
@@ -118,31 +118,30 @@ test('receipt date/time uses the printed Dec-24-26 14:52 shape (Manila)', () => 
 });
 
 test('receipt model matches the sample outlet report layout', () => {
-  const account = {fullName: 'ILI - Daphie B. Noval', outlet: 'ILIGAN', username: 'daphie'};
-  const draw = {id: 1958, drawTime: '17', isLocal: 0};
+  const account = {fullName: 'ILI - Mary Hope C. Cosenillo', outlet: 'ILI 412', username: 'cosenillo272'};
+  const draw = {id: 1958, drawTime: '21', isLocal: 0};
   const items = [
-    {number: '817', amount: 10, rambolito: false},
-    {number: '168', amount: 6, rambolito: true},
-    {number: '275', amount: 6, rambolito: true},
-    {number: '137', amount: 6, rambolito: true},
-    {number: '413', amount: 6, rambolito: true},
+    {number: '282', amount: 10, rambolito: false},
+    {number: '252', amount: 10, rambolito: false},
   ];
   const model = buildReceiptModel({
     account,
     draw,
     items,
-    subtotal: 34,
-    reference: '122426-OUIGNCO4',
-    printedAt: '2026-12-24T06:52:00Z',
+    subtotal: 20,
+    reference: '122926-AUTIBBQ',
+    printedAt: '2026-12-29T08:53:00Z',
   });
+  // The big header name is fixed to the outlet banner, not the teller outlet code.
   expect(model.outlet).toBe('ILIGAN');
-  expect(model.agent).toBe('ILI - Daphie B. Noval');
-  expect(model.dateTime).toBe('Dec-24-26 14:52');
-  expect(model.drawText).toBe('5PM');
-  expect(model.code).toBe('122426-OUIGNCO4');
-  expect(model.items.map(item => item.numberLabel)).toEqual(['TS3-817', 'RS3-168', 'RS3-275', 'RS3-137', 'RS3-413']);
-  expect(model.items.map(item => item.winText)).toEqual(['5000', '500', '500', '500', '500']);
-  expect(model.totalLine).toBe('Total: 34.00');
+  expect(model.agent).toBe('ILI - Mary Hope C. Cosenillo');
+  expect(model.agentLines).toEqual(['AGENT : ILI - Mary Hope C.', 'Cosenillo']);
+  expect(model.dateTime).toBe('Dec-29-26 16:53');
+  expect(model.drawText).toBe('9PM');
+  expect(model.code).toBe('122926-AUTIBBQ');
+  expect(model.items.map(item => item.numberLabel)).toEqual(['TS3-282', 'TS3-252']);
+  expect(model.items.map(item => item.winText)).toEqual(['5000', '5000']);
+  expect(model.totalLine).toBe('Total: 20.00');
   expect(model.headerLines).toEqual([
     'GLOWING FORTUNE',
     'PCSO-STL AUTHORIZED AGENT CORP.',
@@ -151,15 +150,20 @@ test('receipt model matches the sample outlet report layout', () => {
   expect(model.footerLines).toEqual(RECEIPT_FOOTER_LINES);
   expect(model.version).toMatch(/^v\d+\.\d+\.\d+$/);
   // 32-column layout: left-aligned with 2-space indent, exact printer width.
-  expect(model.columns.header).toBe('  Number   Amount  Win          ');
-  expect(model.columns.rows[0]).toBe('  TS3-817  10      5000         ');
+  expect(model.columns.header).toBe('  Number    Amount    Win       ');
+  expect(model.columns.rows[0]).toBe('  TS3-282   10        5000      ');
   expect(model.columns.header).toHaveLength(32);
   model.columns.rows.forEach(row => expect(row).toHaveLength(32));
-  expect(receiptRowColumns('TS3-817', '10', '5000')).toBe(model.columns.rows[0]);
+  expect(receiptRowColumns('TS3-282', '10', '5000')).toBe(model.columns.rows[0]);
   // Explicit server win (marked / overridden) takes precedence over the standard payout.
   expect(buildReceiptModel({account, draw, items: [{number: '817', amount: 10, winAmount: 7500}]}).items[0].winText).toBe(
     '7500',
   );
+  expect(wrapReceiptLine('AGENT : ILI - Mary Hope C. Cosenillo', 32)).toEqual([
+    'AGENT : ILI - Mary Hope C.',
+    'Cosenillo',
+  ]);
+  expect(wrapReceiptLine('AGENT : SAL - Cesar Tabaniag', 32)).toEqual(['AGENT : SAL - Cesar Tabaniag']);
 });
 
 test('buildReceipt prints the three-logo raster header, fields, table, QR and version', () => {
@@ -220,7 +224,8 @@ test('buildReceipt prints the three-logo raster header, fields, table, QR and ve
   expect(text).toContain('GLOWING FORTUNE');
   expect(text).toContain('PCSO-STL AUTHORIZED AGENT CORP.');
   expect(text).toContain('PROVINCE OF LANAO DEL NORTE');
-  expect(text).toContain('BAL 007');
+  expect(text).toContain('ILIGAN');
+  expect(text).not.toContain('BAL 007');
   expect(text).toContain('AGENT : SAL - Cesar Tabaniag');
   expect(text).toContain('DATE/TIME : Dec-31-26 17:05');
   expect(text).toContain('DRAW : 9PM');
@@ -246,6 +251,9 @@ test('buildReceipt prints the three-logo raster header, fields, table, QR and ve
   expect(text).toContain('prize shall be forfeited.');
   expect(text).toContain('No TICKET, NO PAYOUT');
   expect(text).toContain('Thank you and Play again!');
+  expect(text).toContain('ILIGAN');
+  // QR symbol uses the 7-dot module size that matches the sample ticket width.
+  expect(Array.from(bytes.slice(qrIndex + 9, qrIndex + 17))).toEqual([0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, 7]);
   expect(text).toContain('123126-OUOMD25K');
   expect(text).toMatch(/v\d+\.\d+\.\d+/);
   expect(text).not.toContain('₱'); // ASCII-safe for default ESC/POS code pages
