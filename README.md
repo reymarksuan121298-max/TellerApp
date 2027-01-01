@@ -195,5 +195,3 @@ For production, generate your own keystore and configure `signingConfigs.release
 - Past-draw submission temporarily flips the draw's global `status` to `1` and restores it in `finally`; if the network drops between reopen and restore, the draw can stay open server-side.
 - No offline queue: a rejected slip stays in the slip so it can be corrected and resubmitted.
 - This is a teller-side app for an STL betting outlet. It stores bearer tokens and (optionally) passwords on the device; use a device lock / app lock in the field.
-#   T e l l e r A p p  
- 
