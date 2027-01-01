@@ -317,7 +317,7 @@ export function buildReceipt({account, draw, items, subtotal, reference, width =
   p.bold(true).line(model.outlet).bold(false);
 
   p.align(0);
-  p.line(`AGENT : ${model.agent}`);
+  model.agentLines.forEach(line => p.line(line));
   p.line(`DATE/TIME : ${model.dateTime}`);
   p.line(`DRAW : ${model.drawText}`);
   p.raster(buildStrikeCodeRaster(model.code));
@@ -333,7 +333,11 @@ export function buildReceipt({account, draw, items, subtotal, reference, width =
   p.bold(true).line(model.totalLine).bold(false);
   p.font(1);
   model.footerLines.forEach((line, index) => {
-    if (index === 3) {
+    if (index === model.footerLines.length - 1) {
+      // Larger final line matching the sample's oversized "Thank you" line.
+      p.font(0).bold(true).line(line).bold(false);
+      p.font(1);
+    } else if (index === 3) {
       p.bold(true).line(line).bold(false);
     } else {
       p.line(line);
@@ -341,7 +345,7 @@ export function buildReceipt({account, draw, items, subtotal, reference, width =
   });
   p.font(0);
   p.feed(1);
-  p.qr(model.code, 9);
+  p.qr(model.qrContent, 7);
   p.feed(1);
   p.bold(true).line(model.version).bold(false);
   p.feed(3).cut();

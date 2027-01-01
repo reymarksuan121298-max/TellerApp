@@ -117,15 +117,15 @@ All responses are parsed tolerantly (`data`, `data.data`, etc.), and server mess
 - Writable characteristic preference: `00002af1-…` → `49535343-1e4d-4bd9-ba61-07c64724f111` → `0000ff01-…` → `bef8d6c9-…`; falls back to any writable characteristic. Write-without-response is preferred, with an automatic switch to write-with-response mid-stream if the firmware rejects it.
 - MTU requested at `512`; chunk size = `min(128, MTU - 3)` for write-without-response, `20` bytes for write-with-response, with pacing between chunks.
 - ESC/POS implemented in `src/printer/escpos.js`: init, alignment, bold, double width/height, 58 mm width (32 columns), feed, partial cut, raster bit image (`GS v 0`), native QR code (`GS ( k`, model 2, ECC M, payload = transaction code). Text is ASCII-safe for default ESC/POS code pages.
-- Receipt layout (`src/printer/receipt.js` + `src/printer/receipt_header.js`), copied from the outlet report sample:
-  1. **Logo header** — three-logo 1-bit raster (Glowing Fortune badge, PCSO swirl, STL mark), 384 dots wide × 93 rows, generated from `src/assets/*.png` by `scripts/render_receipt_header.ps1` into `src/printer/receipt_header.js` (base64, 48 bytes/row, 4,464 bytes).
-  2. Centered `GLOWING FORTUNE` (bold), `PCSO-STL AUTHORIZED AGENT CORP.`, `PROVINCE OF LANAO DEL NORTE`, then outlet name double-height bold (e.g. `ILIGAN`, from teller `outlet`).
-  3. Left fields: `AGENT : <teller fullName>` (`SAL - Cesar Tabaniag`), `DATE/TIME : Dec-24-26 14:52` (Manila, month abbrev), `DRAW : 5PM`, `CODE : <transactionId>`.
-  4. Dashed rule, `Number / Amount / Win` table (`TS3-817  10  5000`; Win = explicit marked/overridden win if > 0, otherwise the standard payout from `computeWinAmount`), dashed rule.
-  5. `Total: 34.00` double-height bold.
-  6. `Winning tickets should be claimed within / 1 year after bet date, otherwise winning / prize shall be forfeited. / No TICKET, NO PAYOUT (bold) / Thank you and Play again!`
-  7. Native QR code encoding the transaction code, then `v1.0.22` (from `APP_VERSION`) and cut.
-- The on-screen receipt sheet renders the same model with the actual PNG logos; teller `fullName` / `outlet` / `location` are cached on the account from `GET /api/admin/teller` at login and on BetScreen mount.
+- Receipt layout (`src/printer/receipt.js` + `src/printer/receipt_header.js`), copied from the Glowing Fortune / STL LDN ticket sample:
+  1. **Logo header** — three-logo 1-bit raster (PCSO swirl, Glowing Fortune badge, STL mark), 384 dots wide × 94 rows, generated from `src/assets/*.png` by `scripts/render_receipt_header.ps1` into `src/printer/receipt_header.js` (base64, 48 bytes/row, 4,512 bytes).
+  2. Centered `GLOWING FORTUNE` (bold), `PCSO-STL AUTHORIZED AGENT CORP.`, `PROVINCE OF LANAO DEL NORTE`, then the fixed header outlet name `ILIGAN` bold (the teller `outlet` code such as `ILI 412` is not printed there).
+  3. Left fields: `AGENT : <teller fullName>` word-wrapped at 32 columns (`AGENT : ILI - Mary Hope C.` / `Cosenillo`), `DATE/TIME : Dec-29-26 16:53` (Manila, month abbrev), `DRAW : 9PM`, `CODE : <transactionId>` (struck through).
+  4. Solid rule, `Number / Amount / Win` table (`TS3-282  10  5000`; Win = explicit marked/overridden win if > 0, otherwise the standard payout from `computeWinAmount`), solid rule.
+  5. `Total: 20.00` bold, centered.
+  6. Claim disclaimer in Font B: `Winning tickets should be claimed within / 1 year after bet date, otherwise winning / prize shall be forfeited. / No TICKET, NO PAYOUT` (bold) and `Thank you and Play again!` (larger Font A bold).
+  7. Native QR code (module size 7) encoding the transaction code, then `v1.0.22` (from `APP_VERSION`) bold and cut.
+- The on-screen receipt sheet renders the same model with the actual PNG logos in the sample order (PCSO, Glowing Fortune, STL), the wrapped agent line, struck-through code and bold/oversized footer lines. Teller `fullName` is cached on the account from `GET /api/admin/teller` at login and on BetScreen mount.
 
 **Printer model note:** the supplied UUIDs are BLE GATT printer UUIDs (Goojprt MTP-II, ISSC, Xprinter-class BLE models). Some Goojprt printers (e.g. PT-210 variants) are Bluetooth *Classic* SPP instead. This build speaks BLE only; if your unit is SPP-only it will not appear in the scan and needs a classic-Bluetooth transport.
 

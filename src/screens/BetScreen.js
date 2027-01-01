@@ -177,8 +177,8 @@ function ReceiptModal({
           {/* Paper preview mirroring the printed ESC/POS receipt layout */}
           <ScrollView style={styles.receiptPaperScroll} contentContainerStyle={styles.receiptPaper}>
             <View style={styles.receiptLogosRow}>
-              <Image source={RECEIPT_LOGOS.glowing} style={styles.receiptLogoGlowing} resizeMode="contain" />
               <Image source={RECEIPT_LOGOS.pcso} style={styles.receiptLogoPcso} resizeMode="contain" />
+              <Image source={RECEIPT_LOGOS.glowing} style={styles.receiptLogoGlowing} resizeMode="contain" />
               <Image source={RECEIPT_LOGOS.stl} style={styles.receiptLogoStl} resizeMode="contain" />
             </View>
             {model.headerLines.map((line, index) => (
@@ -188,10 +188,16 @@ function ReceiptModal({
             ))}
             <Text style={styles.receiptOutlet}>{model.outlet}</Text>
             <View style={styles.receiptMetaBlock}>
-              <Text style={styles.receiptMeta}>AGENT : {model.agent}</Text>
+              {model.agentLines.map((line, index) => (
+                <Text key={`${line}_${index}`} style={styles.receiptMeta}>
+                  {line}
+                </Text>
+              ))}
               <Text style={styles.receiptMeta}>DATE/TIME : {model.dateTime}</Text>
               <Text style={styles.receiptMeta}>DRAW : {model.drawText}</Text>
-              <Text style={styles.receiptMeta}>CODE : {model.code}</Text>
+              <Text style={styles.receiptMeta}>
+                CODE : <Text style={styles.receiptCodeStrike}>{model.code}</Text>
+              </Text>
             </View>
             <View style={styles.receiptRule} />
             <View style={styles.receiptTableRow}>
@@ -211,7 +217,11 @@ function ReceiptModal({
             {model.footerLines.map((line, index) => (
               <Text
                 key={line}
-                style={[styles.receiptFooterLine, index === 3 && styles.receiptFooterStrong]}>
+                style={[
+                  styles.receiptFooterLine,
+                  index === 3 && styles.receiptFooterStrong,
+                  index === 4 && styles.receiptFooterLast,
+                ]}>
                 {line}
               </Text>
             ))}
@@ -1418,24 +1428,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   receiptLogosRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 8},
+  receiptLogoPcso: {width: 44, height: 44, marginRight: 8},
   receiptLogoGlowing: {width: 46, height: 40, marginRight: 8},
-  receiptLogoPcso: {width: 42, height: 42, marginRight: 8},
   receiptLogoStl: {width: 38, height: 38},
   receiptPaperBrand: {fontSize: 11.5, fontWeight: '900', letterSpacing: 0.6, color: '#161616'},
-  receiptPaperSub: {fontSize: 8.5, fontWeight: '800', letterSpacing: 0.3, color: '#161616', marginTop: 1},
+  receiptPaperSub: {fontSize: 8.5, fontWeight: '700', letterSpacing: 0.3, color: '#161616', marginTop: 1},
   receiptOutlet: {fontSize: 17, fontWeight: '900', letterSpacing: 0.8, color: '#111111', marginTop: 8, marginBottom: 6},
   receiptMetaBlock: {alignSelf: 'stretch'},
   receiptMeta: {fontSize: 12, fontWeight: '700', color: '#161616', lineHeight: 18},
+  receiptCodeStrike: {textDecorationLine: 'line-through'},
   receiptRule: {alignSelf: 'stretch', height: 1, backgroundColor: '#2E2E2E', marginVertical: 8},
   receiptTableRow: {flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingVertical: 2},
   receiptTableHead: {fontSize: 12, fontWeight: '800', color: '#161616'},
   receiptTableCell: {fontSize: 12.5, fontWeight: '600', color: '#161616'},
   receiptColNumber: {flex: 1.45, textAlign: 'left'},
-  receiptColAmount: {flex: 1, textAlign: 'right'},
-  receiptColWin: {flex: 0.9, textAlign: 'right'},
+  receiptColAmount: {flex: 1, textAlign: 'left'},
+  receiptColWin: {flex: 0.9, textAlign: 'left'},
   receiptPaperTotal: {fontSize: 17, fontWeight: '900', color: '#111111', marginBottom: 6},
-  receiptFooterLine: {fontSize: 10.5, fontWeight: '700', color: '#161616', textAlign: 'center', lineHeight: 15},
+  receiptFooterLine: {fontSize: 10.5, fontWeight: '600', color: '#161616', textAlign: 'center', lineHeight: 15},
   receiptFooterStrong: {fontWeight: '900'},
+  receiptFooterLast: {fontSize: 13, fontWeight: '900', lineHeight: 18, marginTop: 2},
   receiptVersion: {fontSize: 11, fontWeight: '800', color: '#161616', marginTop: 10},
   receiptPrintBtn: {
     alignSelf: 'stretch',

@@ -182,6 +182,7 @@ export function extractTellerInfo(json) {
     'teller_id',
     'username',
     'name',
+    'fullName',
     'fullname',
     'full_name',
     'outlet',
